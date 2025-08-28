@@ -1,77 +1,375 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Vikram Kumar Azad</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Scientific Calculator</title>
   <style>
-    body {
-      font-family: Arial, sans-serif;
-      margin: 0;
-      padding: 0;
-      text-align: center;
-      background: #f4f4f9;
-      color: #333;
+    :root{
+      --bg:#0b1220;--panel:#121a2b;--key:#1a2742;--key2:#233457;--text:#e9eef7;--accent:#5dd4ff;--danger:#ff5d7e;--ok:#9dff8b;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
     }
-    header {
-      background: #4CAF50;
-      color: white;
-      padding: 20px;
-      font-size: 24px;
-      font-weight: bold;
-    }
-    h1 {
-      margin-top: 30px;
-      font-size: 32px;
-    }
-    img {
-      margin-top: 20px;
-      max-width: 250px;
-      border-radius: 10px;
-      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
-    }
-    section {
-      margin: 40px auto;
-      max-width: 600px;
-      line-height: 1.6;
-    }
-    footer {
-      margin-top: 50px;
-      background: #333;
-      color: white;
-      padding: 15px;
-    }
-    a {
-      color: #4CAF50;
-      text-decoration: none;
-    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:linear-gradient(135deg,#0b1220,#0f1630);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial}
+    .wrap{max-width:460px;margin:24px auto;padding:16px}
+    .calc{background:var(--panel);border-radius:20px;box-shadow:var(--shadow);overflow:hidden;border:1px solid #223054}
+    .topbar{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #223054;background:#0f1730}
+    .badge{font-size:12px;padding:4px 8px;border-radius:999px;background:#1a2742;border:1px solid #233457}
+    .mode{margin-left:auto;display:flex;gap:6px}
+    .mode button{font:inherit;color:var(--text);background:#1a2742;border:1px solid #233457;border-radius:999px;padding:6px 10px;cursor:pointer}
+    .mode button.active{outline:2px solid var(--accent);}
+    .screen{padding:12px}
+    .expr{width:100%;background:#0a1122;border:none;color:var(--text);font-size:22px;padding:12px;border-radius:14px;outline:none;box-shadow:inset 0 0 0 1px #223054}
+    .mini{display:flex;justify-content:space-between;opacity:.8;font-size:12px;margin:6px 4px}
+    .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:12px}
+    button.k{background:var(--key);border:1px solid #223054;color:var(--text);padding:12px 8px;border-radius:14px;cursor:pointer;font-size:15px}
+    button.k:active{transform:translateY(1px)}
+    .op{background:var(--key2)}
+    .eq{background:linear-gradient(180deg,#33b7ff,#228dff);color:#03142a;border:none}
+    .wide{grid-column:span 2}
+    .full{grid-column:1/-1}
+    .danger{background:#3a1522;border-color:#5b2233}
+    .muted{opacity:.85}
+    .history{max-height:110px;overflow:auto;padding:8px 12px;border-top:1px solid #223054;background:#0e162c}
+    .history div{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;opacity:.85;padding:2px 0;display:flex;justify-content:space-between;gap:8px}
+    .history .val{color:var(--ok)}
+    .footer{padding:10px 12px;font-size:12px;opacity:.75}
+    @media (max-width:420px){.grid{gap:6px}.expr{font-size:20px}}
   </style>
 </head>
 <body>
-  <header>
-    Vikram Kumar Azad
-  </header>
+  <div class="wrap">
+    <div class="calc" role="application" aria-label="Scientific Calculator">
+      <div class="topbar">
+        <span class="badge">SCI</span>
+        <span class="badge" id="angleBadge">DEG</span>
+        <span class="badge" id="memBadge" title="Memory">M: 0</span>
+        <div class="mode" role="group" aria-label="Angle Mode">
+          <button id="degBtn" class="active" title="Degrees">DEG</button>
+          <button id="radBtn" title="Radians">RAD</button>
+        </div>
+      </div>
+      <div class="screen">
+        <input id="expr" class="expr" inputmode="numeric" autocomplete="off" placeholder="Type expression… e.g. sin(30)+log(100)" aria-label="Expression" />
+        <div class="mini">
+          <span id="status" class="muted">Ans = 0</span>
+          <span id="error" style="color:var(--danger)"></span>
+        </div>
+      </div>
 
-  <h1>📖 Clear Lesson</h1>
-  <p><em>Straightforward lessons for life</em></p>
+      <div class="grid" aria-label="Keypad">
+        <!-- Row: functions -->
+        <button class="k op" data-fn="fn" data-val="sin(">sin</button>
+        <button class="k op" data-fn="fn" data-val="cos(">cos</button>
+        <button class="k op" data-fn="fn" data-val="tan(">tan</button>
+        <button class="k op" data-fn="fn" data-val="asin(">asin</button>
+        <button class="k op" data-fn="fn" data-val="acos(">acos</button>
+        <button class="k op" data-fn="fn" data-val="atan(">atan</button>
 
-  <!-- Book cover photo -->
-  <img src="book-cover.jpg" alt="Book Cover">
+        <!-- Row: logs & roots -->
+        <button class="k op" data-fn="fn" data-val="ln(">ln</button>
+        <button class="k op" data-fn="fn" data-val="log(">log</button>
+        <button class="k op" data-fn="fn" data-val="sqrt(">√</button>
+        <button class="k op" data-fn="pow2">x²</button>
+        <button class="k op" data-fn="pow">x^y</button>
+        <button class="k op" data-fn="inv">1/x</button>
 
-  <section>
-    <h2>About the Author</h2>
-    <p>Hello! I am <strong>Vikram Kumar Azad</strong>, author of the book <em>Clear Lesson</em>.  
-    This book is about simple and honest life lessons that anyone can follow.</p>
-  </section>
+        <!-- Row: parentheses & const -->
+        <button class="k op" data-val="(">(</button>
+        <button class="k op" data-val=")">)</button>
+        <button class="k op" data-val=","><span class="muted">,</span></button>
+        <button class="k op" data-fn="const" data-val="π">π</button>
+        <button class="k op" data-fn="const" data-val="e">e</button>
+        <button class="k op" data-fn="fact">n!</button>
 
-  <section>
-    <h2>Contact</h2>
-    <p>If you want to connect with me:  
-    📧 <a href="mailto:vikramazad@example.com">vikramazad@example.com</a></p>
-  </section>
+        <!-- Row: controls -->
+        <button class="k op danger" data-fn="clear">AC</button>
+        <button class="k op" data-fn="del">DEL</button>
+        <button class="k op" data-fn="percent">%</button>
+        <button class="k op" data-fn="exp">Exp</button>
+        <button class="k op" data-fn="ans">Ans</button>
+        <button class="k op" data-fn="copy">Copy</button>
 
-  <footer>
-    © 2025 Vikram Kumar Azad | All Rights Reserved
-  </footer>
+        <!-- Row: numbers/operators -->
+        <button class="k" data-val="7">7</button>
+        <button class="k" data-val="8">8</button>
+        <button class="k" data-val="9">9</button>
+        <button class="k op" data-val="/">÷</button>
+        <button class="k op" data-fn="mem" data-val="MC">MC</button>
+        <button class="k op" data-fn="mem" data-val="MR">MR</button>
+
+        <button class="k" data-val="4">4</button>
+        <button class="k" data-val="5">5</button>
+        <button class="k" data-val="6">6</button>
+        <button class="k op" data-val="*">×</button>
+        <button class="k op" data-fn="mem" data-val="M+">M+</button>
+        <button class="k op" data-fn="mem" data-val="M-">M-</button>
+
+        <button class="k" data-val="1">1</button>
+        <button class="k" data-val="2">2</button>
+        <button class="k" data-val="3">3</button>
+        <button class="k op" data-val="-">−</button>
+        <button class="k op wide" data-val="+">+</button>
+
+        <button class="k wide" data-val="0">0</button>
+        <button class="k" data-val=".">.</button>
+        <button class="k op" data-val="^">^</button>
+        <button class="k eq" data-fn="equals" aria-label="Equals">=</button>
+      </div>
+
+      <div class="history" id="history" aria-live="polite"></div>
+      <div class="footer">Tip: Keyboard works! Try <code>sin(30)+log(100)</code>, press <b>Enter</b> to evaluate. Toggle DEG/RAD above.</div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const $ = (sel, ctx=document) => ctx.querySelector(sel);
+  const $$ = (sel, ctx=document) => Array.from(ctx.querySelectorAll(sel));
+  const expr = $('#expr');
+  const status = $('#status');
+  const errorEl = $('#error');
+  const historyEl = $('#history');
+  const memBadge = $('#memBadge');
+  const angleBadge = $('#angleBadge');
+  const degBtn = $('#degBtn');
+  const radBtn = $('#radBtn');
+
+  let lastAns = 0;
+  let memory = 0;
+  let angleMode = 'DEG';
+
+  function updateBadges(){
+    memBadge.textContent = `M: ${trimNum(memory)}`;
+    angleBadge.textContent = angleMode;
+    status.textContent = `Ans = ${trimNum(lastAns)}`;
+  }
+
+  function pushHistory(input, result){
+    const row = document.createElement('div');
+    const l = document.createElement('span'); l.textContent = input;
+    const r = document.createElement('span'); r.className = 'val'; r.textContent = result;
+    row.append(l,r); historyEl.prepend(row);
+  }
+
+  function setError(msg=''){
+    errorEl.textContent = msg; if(msg) navigator.vibrate?.(15);
+  }
+
+  function insert(val){
+    const start = expr.selectionStart, end = expr.selectionEnd;
+    const before = expr.value.slice(0,start);
+    const after = expr.value.slice(end);
+    expr.value = before + val + after;
+    const pos = start + val.length;
+    expr.setSelectionRange(pos, pos);
+    expr.focus();
+  }
+
+  // Simple helpers
+  const toRad = x => angleMode==='DEG' ? (x*Math.PI/180) : x;
+  const fromRad = x => angleMode==='DEG' ? (x*180/Math.PI) : x;
+
+  function trimNum(n){
+    if(!isFinite(n)) return String(n);
+    const s = Number(n).toPrecision(12);
+    const out = parseFloat(s).toString();
+    return out.length>14 ? Number(n).toExponential(8) : out;
+  }
+
+  // Factorial using integer only (0..170)
+  function factorial(n){
+    if(n < 0 || !Number.isFinite(n)) throw new Error('Invalid n!');
+    if(Math.floor(n) !== n) throw new Error('n! defined for integers');
+    if(n>170) return Infinity; // beyond JS safe exp
+    let f=1; for(let i=2;i<=n;i++) f*=i; return f;
+  }
+
+  // Percent (unary): converts x% -> x/100
+  function percent(x){ return x/100; }
+
+  // Tokenizer
+  const tokenRe = /\s*([0-9]*\.?[0-9]+(?:[eE][+-]?\d+)?|pi|π|e|Ans|sin|cos|tan|asin|acos|atan|sqrt|ln|log|[()+\-*/^!,%])/y;
+
+  function tokenize(s){
+    const tokens=[]; let m; let i=0;
+    while(i < s.length){
+      tokenRe.lastIndex = i;
+      m = tokenRe.exec(s);
+      if(!m){ throw new Error(`Unexpected token near '${s.slice(i,i+8)}'`); }
+      tokens.push(m[1]);
+      i = tokenRe.lastIndex;
+    }
+    return tokens;
+  }
+
+  // Shunting-yard to RPN
+  const prec = { '+':2,'-':2,'*':3,'/':3,'^':4 };
+  const rightAssoc = { '^': true };
+  const isOp = t => ['+','-','*','/','^'].includes(t);
+  const isFunc = t => ['sin','cos','tan','asin','acos','atan','sqrt','ln','log','percent','fact'].includes(t);
+
+  function toRPN(tokens){
+    const out=[], stack=[];
+    let prev = null;
+    for(let t of tokens){
+      if(/^[0-9]/.test(t) || t==='pi' || t==='π' || t==='e' || t==='Ans'){
+        out.push(t);
+      } else if(t === ',') {
+        // argument separator: pop until '('
+        while(stack.length && stack[stack.length-1] !== '(') out.push(stack.pop());
+      } else if(t==='('){
+        stack.push(t);
+      } else if(t===')'){
+        while(stack.length && stack[stack.length-1] !== '(') out.push(stack.pop());
+        if(!stack.length) throw new Error('Mismatched )');
+        stack.pop();
+        // if top is a function, pop it too
+        if(stack.length && isFunc(stack[stack.length-1])) out.push(stack.pop());
+      } else if(t==='!'){
+        out.push('fact');
+      } else if(t==='%'){
+        out.push('percent');
+      } else if(['sin','cos','tan','asin','acos','atan','sqrt','ln','log'].includes(t)){
+        stack.push(t);
+      } else if(isOp(t)){
+        // unary minus handling: convert to (0 - x)
+        if(t==='-' && (prev===null || (isOp(prev) || prev==='(' || prev===','))){
+          out.push('0');
+        }
+        while(stack.length && isOp(stack[stack.length-1])){
+          const o2 = stack[stack.length-1];
+          if((!rightAssoc[t] && prec[t] <= prec[o2]) || (rightAssoc[t] && prec[t] < prec[o2])){
+            out.push(stack.pop());
+          } else break;
+        }
+        stack.push(t);
+      } else {
+        throw new Error('Bad token: '+t);
+      }
+      prev = t;
+    }
+    while(stack.length){
+      const x = stack.pop();
+      if(x==='(') throw new Error('Mismatched (');
+      out.push(x);
+    }
+    return out;
+  }
+
+  function evalRPN(rpn){
+    const st=[];
+    for(const t of rpn){
+      if(/^[0-9]/.test(t)) st.push(parseFloat(t));
+      else if(t==='pi' || t==='π') st.push(Math.PI);
+      else if(t==='e') st.push(Math.E);
+      else if(t==='Ans') st.push(lastAns);
+      else if(isOp(t)){
+        if(st.length<2) throw new Error('Not enough operands');
+        const b=st.pop(), a=st.pop();
+        switch(t){
+          case '+': st.push(a+b); break;
+          case '-': st.push(a-b); break;
+          case '*': st.push(a*b); break;
+          case '/': st.push(a/b); break;
+          case '^': st.push(Math.pow(a,b)); break;
+        }
+      } else if(t==='percent'){
+        if(!st.length) throw new Error('No value for %');
+        st.push(percent(st.pop()));
+      } else if(t==='fact'){
+        if(!st.length) throw new Error('No value for !');
+        st.push(factorial(st.pop()));
+      } else if(['sin','cos','tan','asin','acos','atan','sqrt','ln','log'].includes(t)){
+        if(!st.length) throw new Error('No argument for '+t);
+        let x = st.pop();
+        switch(t){
+          case 'sin': x = Math.sin(toRad(x)); break;
+          case 'cos': x = Math.cos(toRad(x)); break;
+          case 'tan': x = Math.tan(toRad(x)); break;
+          case 'asin': x = fromRad(Math.asin(x)); break;
+          case 'acos': x = fromRad(Math.acos(x)); break;
+          case 'atan': x = fromRad(Math.atan(x)); break;
+          case 'sqrt': x = Math.sqrt(x); break;
+          case 'ln': x = Math.log(x); break;
+          case 'log': x = Math.log10 ? Math.log10(x) : (Math.log(x)/Math.LN10); break;
+        }
+        st.push(x);
+      } else {
+        throw new Error('Unknown op '+t);
+      }
+    }
+    if(st.length!==1) throw new Error('Invalid expression');
+    return st[0];
+  }
+
+  function evaluate(input){
+    const tokens = tokenize(input);
+    const rpn = toRPN(tokens);
+    return evalRPN(rpn);
+  }
+
+  function doEquals(){
+    setError('');
+    try{
+      const input = expr.value.trim();
+      if(!input) return;
+      const res = evaluate(input);
+      lastAns = res;
+      updateBadges();
+      pushHistory(input, trimNum(res));
+      expr.value = trimNum(res);
+    }catch(e){ setError(e.message || 'Error'); }
+  }
+
+  // Button wiring
+  $$('.grid .k').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const { fn, val } = btn.dataset;
+      setError('');
+      switch(fn){
+        case 'fn': insert(val); break;
+        case 'const': insert(val==='π' ? 'π' : 'e'); break;
+        case 'pow2': insert('^2'); break;
+        case 'pow': insert('^'); break;
+        case 'inv': insert('^-1'); break;
+        case 'fact': insert('!'); break;
+        case 'percent': insert('%'); break;
+        case 'exp': insert('E'); break; // scientific notation
+        case 'ans': insert('Ans'); break;
+        case 'del':
+          const s = expr.selectionStart, e = expr.selectionEnd;
+          if(s!==e){ expr.setRangeText('', s, e, 'end'); }
+          else if(s>0){ expr.setRangeText('', s-1, s, 'end'); }
+          break;
+        case 'clear': expr.value=''; break;
+        case 'equals': doEquals(); break;
+        case 'copy':
+          navigator.clipboard?.writeText(expr.value).then(()=>{ setError('Copied'); setTimeout(()=>setError(''),700);});
+          break;
+        case 'mem':
+          if(val==='MC') memory=0; else if(val==='MR') insert(String(memory)); else if(val==='M+') memory += Number(expr.value||0); else if(val==='M-') memory -= Number(expr.value||0);
+          updateBadges();
+          break;
+        default:
+          insert(val || '');
+      }
+    });
+  });
+
+  // Keyboard support
+  expr.addEventListener('keydown', (ev)=>{
+    if(ev.key==='Enter'){ ev.preventDefault(); doEquals(); }
+  });
+
+  // Angle toggle
+  degBtn.addEventListener('click', ()=>{ angleMode='DEG'; degBtn.classList.add('active'); radBtn.classList.remove('active'); updateBadges(); });
+  radBtn.addEventListener('click', ()=>{ angleMode='RAD'; radBtn.classList.add('active'); degBtn.classList.remove('active'); updateBadges(); });
+
+  // Init
+  updateBadges();
+})();
+</script>
 </body>
 </html>
